@@ -1,5 +1,6 @@
 package com.miguel.pacientes.service;
 
+import com.miguel.commons.clients.CitaClient;
 import com.miguel.commons.dto.pacientes.PacienteRequest;
 import com.miguel.commons.dto.pacientes.PacienteResponse;
 import com.miguel.commons.enums.EstadoRegistro;
@@ -23,6 +24,8 @@ public class PacienteServiceImpl implements PacienteService{
     private final PacienteRepository pacienteRepository;
 
     private final PacienteMapper pacienteMapper;
+
+    private final CitaClient citaClient;
 
 
     @Override
@@ -92,8 +95,12 @@ public class PacienteServiceImpl implements PacienteService{
     public void eliminar(Long id) {
         Paciente paciente = obtenerPacienteActivoOException(id);
         log.info("Eliminando paciente con id {}...", id);
+        if (citaClient.pacienteTieneCitasActivas(id)) {
+            log.warn("El paciente {} tiene citas activas", id);
+            throw new IllegalStateException("No es posible eliminar el paciente porque tiene citas activas");
+        }
         paciente.eliminar();
-        log.info("Paciente con id {} eliminado", id);
+        log.info("Paciente {} eliminado correctamente", id);
     }
 
     private Paciente obtenerPacienteActivoOException(Long id){

@@ -1,5 +1,6 @@
 package com.miguel.medicos.service;
 
+import com.miguel.commons.clients.CitaClient;
 import com.miguel.commons.dto.medicos.MedicoRequest;
 import com.miguel.commons.dto.medicos.MedicoResponse;
 import com.miguel.commons.enums.DisponibilidadMedico;
@@ -22,6 +23,7 @@ import java.util.List;
 public class MedicoServiceImpl implements MedicoService{
     private final MedicoMapper medicoMapper;
     private final MedicoRepository medicoRepository;
+    private final CitaClient citaClient;
 
     @Override
     @Transactional(readOnly = true)
@@ -34,20 +36,30 @@ public class MedicoServiceImpl implements MedicoService{
     }
 
     @Override
-    public void actualizarDisponibilidadMedico(Long idMedico, Long idDisponibilidad) {
+    @Transactional
+    public void actualizarDisponibilidad(Long idMedico, Long idDisponibilidad, boolean desdeCita) {
         Medico medico = obtenerMedicoActivoOException(idMedico);
+        log.info("Actualizando disponibilidad del médico {}", idMedico);
 
-        log.info("Actualizando la disponibilidad del medico con id: {}", idMedico);
-
-        DisponibilidadMedico nuevaDisponibilidad = DisponibilidadMedico
-                .obtenerDisponibilidadPorCodigo(idDisponibilidad);
-
+        DisponibilidadMedico nuevaDisponibilidad = DisponibilidadMedico.obtenerDisponibilidadPorCodigo(idDisponibilidad);
         DisponibilidadMedico anteriorDisponibilidad = medico.getDisponibilidad();
 
-        medico.actualizarDisponibilidad(nuevaDisponibilidad);
+        if(!anteriorDisponibilidad.puedeCambiarA(nuevaDisponibilidad)){
+            throw new IllegalStateException(
+                    "No se puede cambiar de " + anteriorDisponibilidad + " a " + nuevaDisponibilidad);
+        }
+        if(!desdeCita) {
+            if (citaClient.medicoTieneCitasActivas(idMedico)) {
+                throw new IllegalStateException(
+                        "El médico tiene citas activas y no puede cambiar su disponibilidad");
+            }
+        }
 
-        log.info("Disponibilidad del médico con id {} cambió de {} a {}",
-                idMedico, anteriorDisponibilidad, nuevaDisponibilidad);
+        medico.actualizarDisponibilidad(nuevaDisponibilidad);
+        log.info("Disponibilidad del médico {} actualizada de {} a {}",
+                idMedico,
+                anteriorDisponibilidad,
+                nuevaDisponibilidad);
     }
 
     @Override
@@ -108,12 +120,13 @@ public class MedicoServiceImpl implements MedicoService{
     @Override
     public void eliminar(Long id) {
         Medico medico = obtenerMedicoActivoOException(id);
-
         log.info("Eliminando medico con id: {}", id);
-
+        if (citaClient.medicoTieneCitasActivas(id)) {
+            log.warn("El médico {} tiene citas activas", id);
+            throw new IllegalStateException("No es posible eliminar el médico porque tiene citas activas");
+        }
         medico.eliminar();
-
-        log.info("Medico con id {} eliminado", id);
+        log.info("Médico {} eliminado correctamente", id);
     }
 
     private Medico obtenerMedicoActivoOException(Long id){

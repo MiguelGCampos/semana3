@@ -66,20 +66,18 @@ public class Cita {
     }
 
     public void actualizarEstadoCita(EstadoCita nuevoEstado){
-        validarActualizacionPermitido();
-
-        if(nuevoEstado==null)
+        validarNoEliminado();
+        if(nuevoEstado == null){
             throw new IllegalArgumentException("El nuevo estado de la cita es requerido");
-
-        if(!this.estadoCita.puedeCambiarA(nuevoEstado))
-            throw new IllegalStateException("La cita con estado "
-                    +this.estadoCita+" solo puede cambiar a: "
-                    +this.estadoCita.puedeCambiar());
+        }
+        if(!this.estadoCita.puedeCambiarA(nuevoEstado)){
+            throw new IllegalStateException("No se puede cambiar la cita de " + this.estadoCita + " a " + nuevoEstado);
+        }
+        this.estadoCita = nuevoEstado;
     }
 
     public void eliminar(){
         validarEliminacionPermitida();
-
         this.estadoRegistro=EstadoRegistro.ELIMINADO;
     }
 
@@ -90,7 +88,7 @@ public class Cita {
 
     public static void validarFechaCita(LocalDateTime fechaCita){
         if(fechaCita==null||!fechaCita.isAfter(LocalDateTime.now()))
-            throw new IllegalStateException("LA fecha de la cita es requerida y debe ser futura");
+            throw new IllegalStateException("La fecha de la cita es requerida y debe ser futura");
     }
 
     private void validarNoEliminado(){
@@ -119,7 +117,7 @@ public class Cita {
     public static void validarDatos(
             Long idPaciente, Long idMedico, LocalDateTime fechaCita, String sintomas){
         validarId(idPaciente, "paciente");
-        validarId(idMedico, "paciente");
+        validarId(idMedico, "medico");
         validarFechaCita(fechaCita);
         StringCustomUtils.validarTamanio(sintomas, 20, 500,
                 "Los sintomas son requeridos y deben ser entre 20 y 500 caracteres");

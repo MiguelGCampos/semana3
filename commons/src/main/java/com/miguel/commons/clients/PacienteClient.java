@@ -13,4 +13,5 @@ public interface PacienteClient {
 
     @GetMapping("/id-paciente/{id}")
     PacienteResponse obtenerPacienteSinEstadoPorId(@PathVariable Long id);
+
 }
