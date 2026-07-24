@@ -65,4 +65,13 @@ public enum EstadoCita {
         }
         throw new RecursoNoEncontradoException("Código de cita no válido: "+codigo);
     }
+
+    public boolean esActivo() {
+        return this == PENDIENTE || this == CONFIRMADA || this == EN_CURSO;
+    }
+
+    public boolean permiteActualizar() {
+        return this == PENDIENTE || this == CONFIRMADA;
+    }
+
 }
